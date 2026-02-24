@@ -1,0 +1,113 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+//////////////////////
+// ENUMS
+//////////////////////
+
+enum RoleName {
+  MANAGER
+  SUPPORT
+  USER
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+//////////////////////
+// MODELS
+//////////////////////
+
+model Role {
+  id    Int      @id @default(autoincrement())
+  name  RoleName @unique
+
+  users User[]
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String   
+  role_id   Int
+  role      Role     @relation(fields: [role_id], references: [id])
+
+  created_at DateTime @default(now())
+
+  // Relations`
+  createdTickets  Ticket[] @relation("CreatedTickets")
+  assignedTickets Ticket[] @relation("AssignedTickets")
+  comments        TicketComment[]
+  statusChanges   TicketStatusLog[]
+}
+
+model Ticket {
+  id          Int             @id @default(autoincrement())
+  title       String
+  description String
+
+  status   TicketStatus   @default(OPEN)
+  priority TicketPriority @default(MEDIUM)
+
+  created_by  Int
+  assigned_to Int?
+
+  createdBy User  @relation("CreatedTickets", fields: [created_by], references: [id])
+  assignedTo User? @relation("AssignedTickets", fields: [assigned_to], references: [id])
+
+  created_at DateTime @default(now())
+
+  comments   TicketComment[]
+  statusLogs TicketStatusLog[]
+}
+
+model TicketComment {
+  id        Int    @id @default(autoincrement())
+  ticket_id Int
+  user_id   Int
+  comment   String
+
+  created_at DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticket_id], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [user_id], references: [id])
+}
+
+model TicketStatusLog {
+  id         Int          @id @default(autoincrement())
+  ticket_id  Int
+  old_status TicketStatus
+  new_status TicketStatus
+  changed_by Int
+
+  changed_at DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticket_id], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [changed_by], references: [id])
+}
