@@ -16,10 +16,6 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-//////////////////////
-// ENUMS
-//////////////////////
-
 enum RoleName {
   MANAGER
   SUPPORT
@@ -39,9 +35,6 @@ enum TicketPriority {
   HIGH
 }
 
-//////////////////////
-// MODELS
-//////////////////////
 
 model Role {
   id    Int      @id @default(autoincrement())
